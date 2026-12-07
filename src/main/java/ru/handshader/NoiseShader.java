@@ -1,11 +1,12 @@
 package ru.handshader;
 
 import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.textures.GpuTextureView; // ВАЖНО: пакет GpuTextureView
+import com.mojang.blaze3d.textures.GpuTextureView;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.SimpleFramebuffer;
 import net.minecraft.client.gl.Uniform;
-import net.minecraft.client.render.RenderSystem; // ВАЖНО: новый пакет
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.render.*;
 import net.minecraft.util.Identifier;
 import org.joml.Matrix4f;
@@ -30,8 +31,8 @@ public class NoiseShader extends Shader {
         int height = mc.getWindow().getFramebufferHeight();
         if (depthCopyBuffer == null || depthCopyBuffer.textureWidth != width || depthCopyBuffer.textureHeight != height) {
             if (depthCopyBuffer != null) depthCopyBuffer.delete();
-            // В 1.21.11 конструктор требует имя и флаг getError
-            depthCopyBuffer = new SimpleFramebuffer("handshader_depth", width, height, true, false);
+            // В 1.21.11 конструктор: (String name, int width, int height, boolean useDepth)
+            depthCopyBuffer = new SimpleFramebuffer("handshader_depth", width, height, true);
             depthCopyBuffer.setClearColor(0, 0, 0, 0);
         }
         depthCopyBuffer.copyDepthFrom(mc.getFramebuffer());
@@ -55,7 +56,6 @@ public class NoiseShader extends Shader {
 
         RenderSystem.disableDepthTest();
         RenderSystem.depthMask(false);
-        // В 1.21.11 используем blendFuncSeparate
         RenderSystem.blendFuncSeparate(
                 GlStateManager.SourceFactor.SRC_ALPHA,
                 GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
@@ -64,9 +64,9 @@ public class NoiseShader extends Shader {
         );
 
         // setShaderTexture принимает GpuTextureView
-        GpuTextureView colorTex = mc.getFramebuffer().getColorAttachment();
-        GpuTextureView depthTex = mc.getFramebuffer().getDepthAttachment();
-        GpuTextureView prevDepthTex = depthCopyBuffer.getDepthAttachment();
+        GpuTextureView colorTex = mc.getFramebuffer().getColorAttachmentView();
+        GpuTextureView depthTex = mc.getFramebuffer().getDepthAttachmentView();
+        GpuTextureView prevDepthTex = depthCopyBuffer.getDepthAttachmentView();
 
         RenderSystem.setShaderTexture(0, colorTex);
         RenderSystem.setShaderTexture(1, depthTex);
