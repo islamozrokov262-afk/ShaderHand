@@ -1,9 +1,7 @@
 package ru.handshader;
 
-import com.mojang.blaze3d.systems.ProjectionType;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.textures.GpuTextureView;
 import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.textures.GpuTexture;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.SimpleFramebuffer;
 import net.minecraft.client.gl.Uniform;
@@ -31,7 +29,7 @@ public class NoiseShader extends Shader {
         int height = mc.getWindow().getFramebufferHeight();
         if (depthCopyBuffer == null || depthCopyBuffer.textureWidth != width || depthCopyBuffer.textureHeight != height) {
             if (depthCopyBuffer != null) depthCopyBuffer.delete();
-            // В 1.21.11 конструктор с именем: (String, int, int, boolean)
+            // В 1.21.11 конструктор: (String name, int width, int height, boolean useDepth)
             depthCopyBuffer = new SimpleFramebuffer("handshader_depth", width, height, true);
             depthCopyBuffer.setClearColor(0, 0, 0, 0);
         }
@@ -64,10 +62,10 @@ public class NoiseShader extends Shader {
                 GlStateManager.DestFactor.ZERO
         );
 
-        // setShaderTexture принимает GpuTextureView
-        GpuTextureView colorTex = mc.getFramebuffer().getColorAttachment();
-        GpuTextureView depthTex = mc.getFramebuffer().getDepthAttachment();
-        GpuTextureView prevDepthTex = depthCopyBuffer.getDepthAttachment();
+        // setShaderTexture принимает GpuTexture
+        GpuTexture colorTex = mc.getFramebuffer().getColorAttachment();
+        GpuTexture depthTex = mc.getFramebuffer().getDepthAttachment();
+        GpuTexture prevDepthTex = depthCopyBuffer.getDepthAttachment();
 
         RenderSystem.setShaderTexture(0, colorTex);
         RenderSystem.setShaderTexture(1, depthTex);
@@ -93,7 +91,7 @@ public class NoiseShader extends Shader {
 
         // BufferRenderer удалён! Рисуем через RenderLayer.
         BuiltBuffer builtBuffer = builder.end();
-        RenderLayer.getDebugFilledBox().draw(builtBuffer); // <-- Замена BufferRenderer
+        RenderLayer.getDebugFilledBox().draw(builtBuffer);
 
         RenderSystem.setShaderTexture(0, null);
         RenderSystem.setShaderTexture(1, null);
