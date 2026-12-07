@@ -17,7 +17,7 @@ public abstract class Shader {
     }
 
     public void load() {
-        this.program = RenderSystem.setShader(this.key); // в 1.21.11 этот метод принимает ShaderProgramKey
+        this.program = RenderSystem.setShader(this.key);
         onLoad();
     }
 
