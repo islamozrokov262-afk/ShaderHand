@@ -2,8 +2,9 @@ package ru.handshader;
 
 import com.mojang.blaze3d.systems.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.textures.GpuTextureView;
+import com.mojang.blaze3d.platform.GlStateManager;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.GpuTextureView;
 import net.minecraft.client.gl.SimpleFramebuffer;
 import net.minecraft.client.gl.Uniform;
 import net.minecraft.client.render.*;
@@ -30,7 +31,7 @@ public class NoiseShader extends Shader {
         int height = mc.getWindow().getFramebufferHeight();
         if (depthCopyBuffer == null || depthCopyBuffer.textureWidth != width || depthCopyBuffer.textureHeight != height) {
             if (depthCopyBuffer != null) depthCopyBuffer.delete();
-            // Конструктор с именем (подтверждено для 1.21.11)
+            // В 1.21.11 конструктор с именем: (String, int, int, boolean)
             depthCopyBuffer = new SimpleFramebuffer("handshader_depth", width, height, true);
             depthCopyBuffer.setClearColor(0, 0, 0, 0);
         }
@@ -55,14 +56,15 @@ public class NoiseShader extends Shader {
 
         RenderSystem.disableDepthTest();
         RenderSystem.depthMask(false);
+        // В 1.21.11 используем blendFuncSeparate
         RenderSystem.blendFuncSeparate(
-                com.mojang.blaze3d.platform.GlStateManager.SourceFactor.SRC_ALPHA,
-                com.mojang.blaze3d.platform.GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
-                com.mojang.blaze3d.platform.GlStateManager.SourceFactor.ONE,
-                com.mojang.blaze3d.platform.GlStateManager.DestFactor.ZERO
+                GlStateManager.SourceFactor.SRC_ALPHA,
+                GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
+                GlStateManager.SourceFactor.ONE,
+                GlStateManager.DestFactor.ZERO
         );
 
-        // В 1.21.11 метод принимает GpuTextureView
+        // setShaderTexture принимает GpuTextureView
         GpuTextureView colorTex = mc.getFramebuffer().getColorAttachment();
         GpuTextureView depthTex = mc.getFramebuffer().getDepthAttachment();
         GpuTextureView prevDepthTex = depthCopyBuffer.getDepthAttachment();
@@ -89,9 +91,9 @@ public class NoiseShader extends Shader {
         builder.vertex(1.0f, 1.0f, 0.0f).color(white);
         builder.vertex(1.0f, -1.0f, 0.0f).color(white);
 
-        // BufferRenderer удалён. Рисуем через RenderLayer.
+        // BufferRenderer удалён! Рисуем через RenderLayer.
         BuiltBuffer builtBuffer = builder.end();
-        RenderLayer.getPositionColor().draw(builtBuffer);
+        RenderLayer.getDebugFilledBox().draw(builtBuffer); // <-- Замена BufferRenderer
 
         RenderSystem.setShaderTexture(0, null);
         RenderSystem.setShaderTexture(1, null);
