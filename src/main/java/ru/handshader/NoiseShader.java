@@ -3,7 +3,7 @@ package ru.handshader;
 import com.mojang.blaze3d.systems.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.GpuTexture; // возможно, понадобится
+import net.minecraft.client.gl.GpuTextureView;
 import net.minecraft.client.gl.SimpleFramebuffer;
 import net.minecraft.client.gl.Uniform;
 import net.minecraft.client.render.*;
@@ -30,8 +30,8 @@ public class NoiseShader extends Shader {
         int height = mc.getWindow().getFramebufferHeight();
         if (depthCopyBuffer == null || depthCopyBuffer.textureWidth != width || depthCopyBuffer.textureHeight != height) {
             if (depthCopyBuffer != null) depthCopyBuffer.delete();
-            // В 1.21.11 конструктор требует имя
-            depthCopyBuffer = new SimpleFramebuffer("handshader_depth", width, height, true, false);
+            // Конструктор с именем (подтверждено для 1.21.11)
+            depthCopyBuffer = new SimpleFramebuffer("handshader_depth", width, height, true);
             depthCopyBuffer.setClearColor(0, 0, 0, 0);
         }
         depthCopyBuffer.copyDepthFrom(mc.getFramebuffer());
@@ -48,21 +48,29 @@ public class NoiseShader extends Shader {
 
         RenderSystem.backupProjectionMatrix();
         RenderSystem.setProjectionMatrix(this.projectionMatrix, ProjectionType.PERSPECTIVE);
-        
+
         Matrix4fStack modelView = RenderSystem.getModelViewStack();
         modelView.pushMatrix();
         modelView.identity();
-        
-        RenderSystem.disableDepthTest();
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.disableCull();
 
-        // setShaderTexture теперь принимает GpuTexture
-        RenderSystem.setShaderTexture(0, mc.getFramebuffer().getColorAttachment());
-        RenderSystem.setShaderTexture(1, mc.getFramebuffer().getDepthAttachment());
-        RenderSystem.setShaderTexture(2, depthCopyBuffer.getDepthAttachment());
-        
+        RenderSystem.disableDepthTest();
+        RenderSystem.depthMask(false);
+        RenderSystem.blendFuncSeparate(
+                com.mojang.blaze3d.platform.GlStateManager.SourceFactor.SRC_ALPHA,
+                com.mojang.blaze3d.platform.GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
+                com.mojang.blaze3d.platform.GlStateManager.SourceFactor.ONE,
+                com.mojang.blaze3d.platform.GlStateManager.DestFactor.ZERO
+        );
+
+        // В 1.21.11 метод принимает GpuTextureView
+        GpuTextureView colorTex = mc.getFramebuffer().getColorAttachment();
+        GpuTextureView depthTex = mc.getFramebuffer().getDepthAttachment();
+        GpuTextureView prevDepthTex = depthCopyBuffer.getDepthAttachment();
+
+        RenderSystem.setShaderTexture(0, colorTex);
+        RenderSystem.setShaderTexture(1, depthTex);
+        RenderSystem.setShaderTexture(2, prevDepthTex);
+
         load(); // загружаем шейдер
 
         if (this.tintColorUniform != null) {
@@ -75,23 +83,22 @@ public class NoiseShader extends Shader {
         int white = new Color(255, 255, 255, 255).getRGB();
         Tessellator tessellator = Tessellator.getInstance();
         BufferBuilder builder = tessellator.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
-        
+
         builder.vertex(-1.0f, -1.0f, 0.0f).color(white);
         builder.vertex(-1.0f, 1.0f, 0.0f).color(white);
         builder.vertex(1.0f, 1.0f, 0.0f).color(white);
         builder.vertex(1.0f, -1.0f, 0.0f).color(white);
-        
-        // BufferRenderer удалён! Рисование буфера теперь через RenderLayer или VertexConsumerProvider.
-        // Временно оставляем так, чтобы код компилировался; визуально может не работать.
-        // TODO: заменить на RenderLayer.draw(builder.end())
-        
+
+        // BufferRenderer удалён. Рисуем через RenderLayer.
+        BuiltBuffer builtBuffer = builder.end();
+        RenderLayer.getPositionColor().draw(builtBuffer);
+
         RenderSystem.setShaderTexture(0, null);
         RenderSystem.setShaderTexture(1, null);
         RenderSystem.setShaderTexture(2, null);
-        RenderSystem.enableCull();
-        RenderSystem.disableBlend();
+        RenderSystem.depthMask(true);
         RenderSystem.enableDepthTest();
-        
+
         modelView.popMatrix();
         RenderSystem.restoreProjectionMatrix();
     }
