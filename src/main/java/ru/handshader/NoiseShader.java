@@ -1,5 +1,6 @@
 package ru.handshader;
 
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.textures.GpuTextureView;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.MinecraftClient;
@@ -7,7 +8,6 @@ import net.minecraft.client.gl.SimpleFramebuffer;
 import net.minecraft.client.gl.Uniform;
 import net.minecraft.client.render.RenderSystem; // ВАЖНО: новый пакет
 import net.minecraft.client.render.*;
-import net.minecraft.client.renderer.GlStateManager; // ВАЖНО: новый пакет
 import net.minecraft.util.Identifier;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
@@ -93,7 +93,7 @@ public class NoiseShader extends Shader {
 
         // BufferRenderer удалён! Рисуем через RenderLayer.
         BuiltBuffer builtBuffer = builder.end();
-        RenderLayer.getDebugFilledBox().draw(builtBuffer); // <-- Замена BufferRenderer
+        RenderLayer.getDebugFilledBox().draw(builtBuffer);
 
         RenderSystem.setShaderTexture(0, null);
         RenderSystem.setShaderTexture(1, null);
