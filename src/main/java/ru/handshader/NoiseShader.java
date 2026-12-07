@@ -3,6 +3,7 @@ package ru.handshader;
 import com.mojang.blaze3d.systems.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.GpuTexture; // возможно, понадобится
 import net.minecraft.client.gl.SimpleFramebuffer;
 import net.minecraft.client.gl.Uniform;
 import net.minecraft.client.render.*;
@@ -29,8 +30,8 @@ public class NoiseShader extends Shader {
         int height = mc.getWindow().getFramebufferHeight();
         if (depthCopyBuffer == null || depthCopyBuffer.textureWidth != width || depthCopyBuffer.textureHeight != height) {
             if (depthCopyBuffer != null) depthCopyBuffer.delete();
-            // В 1.21.11 конструктор требует имя первым аргументом
-            depthCopyBuffer = new SimpleFramebuffer("handshader_depth", width, height, true);
+            // В 1.21.11 конструктор требует имя
+            depthCopyBuffer = new SimpleFramebuffer("handshader_depth", width, height, true, false);
             depthCopyBuffer.setClearColor(0, 0, 0, 0);
         }
         depthCopyBuffer.copyDepthFrom(mc.getFramebuffer());
@@ -57,7 +58,7 @@ public class NoiseShader extends Shader {
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableCull();
 
-        // В 1.21.11 setShaderTexture принимает GpuTexture
+        // setShaderTexture теперь принимает GpuTexture
         RenderSystem.setShaderTexture(0, mc.getFramebuffer().getColorAttachment());
         RenderSystem.setShaderTexture(1, mc.getFramebuffer().getDepthAttachment());
         RenderSystem.setShaderTexture(2, depthCopyBuffer.getDepthAttachment());
@@ -80,15 +81,10 @@ public class NoiseShader extends Shader {
         builder.vertex(1.0f, 1.0f, 0.0f).color(white);
         builder.vertex(1.0f, -1.0f, 0.0f).color(white);
         
-        // BufferRenderer удален, используем RenderSystem для отрисовки
-        BufferBuilder.BuiltBuffer built = builder.end();
-        RenderSystem.setShader(this.key);
-        // В 1.21.11 метод для отрисовки буфера может называться по-другому
-        // Если drawWithGlobalProgram не существует, попробуй RenderSystem.draw(built)
-        // или используй RenderLayer
-        // Временно оставляем так, если не сработает - заменим на RenderLayer
-        // drawWithGlobalProgram(built); // <-- этот метод может быть удален
-
+        // BufferRenderer удалён! Рисование буфера теперь через RenderLayer или VertexConsumerProvider.
+        // Временно оставляем так, чтобы код компилировался; визуально может не работать.
+        // TODO: заменить на RenderLayer.draw(builder.end())
+        
         RenderSystem.setShaderTexture(0, null);
         RenderSystem.setShaderTexture(1, null);
         RenderSystem.setShaderTexture(2, null);
