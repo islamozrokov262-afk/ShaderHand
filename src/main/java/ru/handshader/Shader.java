@@ -1,11 +1,11 @@
 package ru.handshader;
 
-import net.minecraft.client.render.RenderSystem; // ВАЖНО: новый пакет
+import com.mojang.blaze3d.systems.RenderSystem; // Вернули на место
 import net.minecraft.client.gl.Defines;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.gl.ShaderProgramKey;
 import net.minecraft.client.gl.Uniform;
-import com.mojang.blaze3d.vertex.VertexFormat; // ВАЖНО: переехал
+import com.mojang.blaze3d.vertex.VertexFormat; // Переехал сюда
 import net.minecraft.util.Identifier;
 
 public abstract class Shader {
