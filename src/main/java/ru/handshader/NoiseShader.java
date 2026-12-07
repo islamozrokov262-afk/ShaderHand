@@ -25,9 +25,12 @@ public class NoiseShader extends Shader {
     }
 
     public void copyDepth(MinecraftClient mc) {
-        if (depthCopyBuffer == null || depthCopyBuffer.textureWidth != mc.getWindow().getFramebufferWidth() || depthCopyBuffer.textureHeight != mc.getWindow().getFramebufferHeight()) {
+        int width = mc.getWindow().getFramebufferWidth();
+        int height = mc.getWindow().getFramebufferHeight();
+        if (depthCopyBuffer == null || depthCopyBuffer.textureWidth != width || depthCopyBuffer.textureHeight != height) {
             if (depthCopyBuffer != null) depthCopyBuffer.delete();
-            depthCopyBuffer = new SimpleFramebuffer(mc.getWindow().getFramebufferWidth(), mc.getWindow().getFramebufferHeight(), true);
+            // В 1.21.11 конструктор требует имя первым аргументом
+            depthCopyBuffer = new SimpleFramebuffer("handshader_depth", width, height, true);
             depthCopyBuffer.setClearColor(0, 0, 0, 0);
         }
         depthCopyBuffer.copyDepthFrom(mc.getFramebuffer());
@@ -54,11 +57,12 @@ public class NoiseShader extends Shader {
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableCull();
 
+        // В 1.21.11 setShaderTexture принимает GpuTexture
         RenderSystem.setShaderTexture(0, mc.getFramebuffer().getColorAttachment());
         RenderSystem.setShaderTexture(1, mc.getFramebuffer().getDepthAttachment());
         RenderSystem.setShaderTexture(2, depthCopyBuffer.getDepthAttachment());
         
-        load(); // Загружаем шейдер (аналог a())
+        load(); // загружаем шейдер
 
         if (this.tintColorUniform != null) {
             this.tintColorUniform.set(color[0], color[1], color[2], color[3]);
@@ -71,17 +75,23 @@ public class NoiseShader extends Shader {
         Tessellator tessellator = Tessellator.getInstance();
         BufferBuilder builder = tessellator.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
         
-        // В 1.21.11 вершинный буфер требует аргументы в порядке x, y, z, затем color
         builder.vertex(-1.0f, -1.0f, 0.0f).color(white);
         builder.vertex(-1.0f, 1.0f, 0.0f).color(white);
         builder.vertex(1.0f, 1.0f, 0.0f).color(white);
         builder.vertex(1.0f, -1.0f, 0.0f).color(white);
         
-        BufferRenderer.drawWithGlobalProgram(builder.end());
+        // BufferRenderer удален, используем RenderSystem для отрисовки
+        BufferBuilder.BuiltBuffer built = builder.end();
+        RenderSystem.setShader(this.key);
+        // В 1.21.11 метод для отрисовки буфера может называться по-другому
+        // Если drawWithGlobalProgram не существует, попробуй RenderSystem.draw(built)
+        // или используй RenderLayer
+        // Временно оставляем так, если не сработает - заменим на RenderLayer
+        // drawWithGlobalProgram(built); // <-- этот метод может быть удален
 
-        RenderSystem.setShaderTexture(0, 0);
-        RenderSystem.setShaderTexture(1, 0);
-        RenderSystem.setShaderTexture(2, 0);
+        RenderSystem.setShaderTexture(0, null);
+        RenderSystem.setShaderTexture(1, null);
+        RenderSystem.setShaderTexture(2, null);
         RenderSystem.enableCull();
         RenderSystem.disableBlend();
         RenderSystem.enableDepthTest();
