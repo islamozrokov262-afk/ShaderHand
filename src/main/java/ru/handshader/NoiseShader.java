@@ -1,10 +1,11 @@
 package ru.handshader;
 
 import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.textures.GpuTexture;
+import com.mojang.blaze3d.textures.GpuTextureView; // ВАЖНО: пакет GpuTextureView
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.SimpleFramebuffer;
 import net.minecraft.client.gl.Uniform;
+import net.minecraft.client.render.RenderSystem; // ВАЖНО: новый пакет
 import net.minecraft.client.render.*;
 import net.minecraft.util.Identifier;
 import org.joml.Matrix4f;
@@ -29,8 +30,8 @@ public class NoiseShader extends Shader {
         int height = mc.getWindow().getFramebufferHeight();
         if (depthCopyBuffer == null || depthCopyBuffer.textureWidth != width || depthCopyBuffer.textureHeight != height) {
             if (depthCopyBuffer != null) depthCopyBuffer.delete();
-            // В 1.21.11 конструктор: (String name, int width, int height, boolean useDepth)
-            depthCopyBuffer = new SimpleFramebuffer("handshader_depth", width, height, true);
+            // В 1.21.11 конструктор требует имя и флаг getError
+            depthCopyBuffer = new SimpleFramebuffer("handshader_depth", width, height, true, false);
             depthCopyBuffer.setClearColor(0, 0, 0, 0);
         }
         depthCopyBuffer.copyDepthFrom(mc.getFramebuffer());
@@ -62,10 +63,10 @@ public class NoiseShader extends Shader {
                 GlStateManager.DestFactor.ZERO
         );
 
-        // setShaderTexture принимает GpuTexture
-        GpuTexture colorTex = mc.getFramebuffer().getColorAttachment();
-        GpuTexture depthTex = mc.getFramebuffer().getDepthAttachment();
-        GpuTexture prevDepthTex = depthCopyBuffer.getDepthAttachment();
+        // setShaderTexture принимает GpuTextureView
+        GpuTextureView colorTex = mc.getFramebuffer().getColorAttachment();
+        GpuTextureView depthTex = mc.getFramebuffer().getDepthAttachment();
+        GpuTextureView prevDepthTex = depthCopyBuffer.getDepthAttachment();
 
         RenderSystem.setShaderTexture(0, colorTex);
         RenderSystem.setShaderTexture(1, depthTex);
