@@ -1,12 +1,12 @@
 package ru.handshader;
 
-import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.platform.GlStateManager; // Вернули на место
 import com.mojang.blaze3d.textures.GpuTextureView;
-import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat; // Переехал сюда
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.SimpleFramebuffer;
 import net.minecraft.client.gl.Uniform;
-import net.minecraft.client.render.RenderSystem; // ВАЖНО: новый пакет
+import com.mojang.blaze3d.systems.RenderSystem; // Вернули на место
 import net.minecraft.client.render.*;
 import net.minecraft.util.Identifier;
 import org.joml.Matrix4f;
@@ -56,7 +56,7 @@ public class NoiseShader extends Shader {
 
         RenderSystem.disableDepthTest();
         RenderSystem.depthMask(false);
-        // В 1.21.11 используем blendFuncSeparate с SrcFactor/DstFactor
+        // В 1.21.11 используем blendFuncSeparate
         RenderSystem.blendFuncSeparate(
                 GlStateManager.SrcFactor.SRC_ALPHA,
                 GlStateManager.DstFactor.ONE_MINUS_SRC_ALPHA,
